@@ -1,15 +1,12 @@
 """Utilities module for plugman."""
 
-from plugman.utils.console import console, print_success, print_error, print_warning, print_info
-from plugman.utils.formatting import format_version, format_dependencies, format_state
+from .version import Version, VersionConstraint
+from .config import Config
+from .logger import get_logger
 
 __all__ = [
-    "console",
-    "print_success",
-    "print_error",
-    "print_warning",
-    "print_info",
-    "format_version",
-    "format_dependencies",
-    "format_state",
+    "Version",
+    "VersionConstraint",
+    "Config",
+    "get_logger",
 ]

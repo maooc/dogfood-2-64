@@ -1,19 +1,14 @@
-"""Core module for plugin management."""
+"""Core module for plugman."""
 
-from plugman.core.plugin import Plugin, PluginInfo, PluginState
-from plugman.core.manager import PluginManager
-from plugman.core.loader import PluginLoader
-from plugman.core.dependency import DependencyResolver
-from plugman.core.version import VersionChecker, UpdateInfo, PyPIClient
+from .plugin_manager import PluginManager
+from .plugin import Plugin, PluginMetadata
+from .dependency_resolver import DependencyResolver
+from .isolated_loader import IsolatedPluginLoader
 
 __all__ = [
-    "Plugin",
-    "PluginInfo",
-    "PluginState",
     "PluginManager",
-    "PluginLoader",
+    "Plugin",
+    "PluginMetadata",
     "DependencyResolver",
-    "VersionChecker",
-    "UpdateInfo",
-    "PyPIClient",
+    "IsolatedPluginLoader",
 ]

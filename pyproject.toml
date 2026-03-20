@@ -1,20 +1,19 @@
 [build-system]
-requires = ["setuptools>=61.0", "wheel"]
+requires = ["setuptools>=45", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "plugman"
-version = "1.0.0"
-description = "A local plugin manager with isolation, dependency resolution, and extensible subcommands"
+version = "0.1.0"
+description = "A local plugin manager with dependency resolution and isolated loading"
 readme = "README.md"
-license = {text = "MIT"}
 requires-python = ">=3.8"
+license = {text = "MIT"}
 authors = [
-    {name = "Plugman Team", email = "plugman@example.com"}
+    {name = "Plugman Team"},
 ]
 classifiers = [
-    "Development Status :: 4 - Beta",
-    "Environment :: Console",
+    "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
@@ -24,52 +23,13 @@ classifiers = [
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
-    "Topic :: Software Development :: Libraries :: Python Modules",
-    "Topic :: System :: Systems Administration",
-    "Topic :: Utilities",
-]
-dependencies = [
-    "click>=8.0.0",
-    "packaging>=21.0",
-    "pyyaml>=6.0",
-    "rich>=13.0.0",
-    "importlib-metadata>=4.0.0;python_version<'3.10'",
-    "tomli>=2.0.0;python_version<'3.11'",
-]
-
-[project.optional-dependencies]
-dev = [
-    "pytest>=7.0.0",
-    "pytest-cov>=4.0.0",
-    "pytest-mock>=3.10.0",
 ]
 
 [project.scripts]
-plugman = "plugman.cli:main"
+plugman = "plugman.cli.main:main"
 
-[project.entry-points."plugman.commands"]
-hello = "examples.plugins.hello:HelloCommand"
-echo = "examples.plugins.echo:EchoCommand"
+[tool.setuptools]
+packages = ["plugman", "plugman.core", "plugman.cli", "plugman.utils"]
 
-[tool.setuptools.packages.find]
-where = ["."]
-include = ["plugman*", "examples*"]
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-python_files = ["test_*.py"]
-python_classes = ["Test*"]
-python_functions = ["test_*"]
-addopts = "-v --tb=short"
-
-[tool.coverage.run]
-source = ["plugman"]
-branch = true
-
-[tool.coverage.report]
-exclude_lines = [
-    "pragma: no cover",
-    "def __repr__",
-    "raise NotImplementedError",
-    "if __name__ == .__main__.:",
-]
+[tool.setuptools.package-data]
+plugman = ["py.typed"]

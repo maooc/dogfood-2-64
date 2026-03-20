@@ -1,9 +1,0 @@
-name: hello
-version: "1.0.0"
-description: A simple greeting plugin
-author: Plugman Team
-entry_point: hello.py:hello
-keywords:
-  - greeting
-  - example
-dependencies: []

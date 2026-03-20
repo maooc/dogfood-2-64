@@ -1,20 +1,9 @@
 """
-Plugman - A local plugin manager with isolation, dependency resolution, and extensible subcommands.
+Plugman - A Local Plugin Manager
+
+一个支持插件安装、卸载、启用、禁用、版本检查、依赖解析、
+插件隔离加载以及通过插件机制扩展子命令的命令行工具。
 """
 
-__version__ = "1.0.0"
+__version__ = "0.1.0"
 __author__ = "Plugman Team"
-
-from plugman.core.plugin import Plugin, PluginInfo, PluginState
-from plugman.core.manager import PluginManager
-from plugman.core.loader import PluginLoader
-
-__all__ = [
-    "__version__",
-    "__author__",
-    "Plugin",
-    "PluginInfo",
-    "PluginState",
-    "PluginManager",
-    "PluginLoader",
-]
