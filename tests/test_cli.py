@@ -1,160 +1,247 @@
-"""Tests for the CLI interface."""
+"""Tests for plugman CLI."""
 
 import pytest
+from pathlib import Path
+import tempfile
+import yaml
 from click.testing import CliRunner
-from unittest.mock import patch, MagicMock, PropertyMock
 
-from plugman.core import Plugin
+from plugman.cli import cli
+from plugman.core.manager import PluginManager
 
 
 class TestCLI:
-    """Test cases for CLI commands."""
+    """Tests for plugman CLI commands."""
     
     @pytest.fixture
     def runner(self):
         """Create a CLI test runner."""
         return CliRunner()
     
-    def test_help_command(self, runner):
-        """Test that the help command works."""
-        from plugman.cli.main import cli
-        result = runner.invoke(cli, ["--help"])
-        assert result.exit_code == 0
-        assert "Plugman - A local plugin manager" in result.output
+    @pytest.fixture
+    def temp_dir(self):
+        """Create a temporary directory for testing."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            yield Path(tmpdir)
     
-    def test_version_command(self, runner):
-        """Test that the version command works."""
-        from plugman.cli.main import cli
+    @pytest.fixture
+    def sample_plugin(self, temp_dir):
+        """Create a sample plugin directory."""
+        plugin_dir = temp_dir / "cli-test-plugin"
+        plugin_dir.mkdir()
+        
+        plugin_yaml = plugin_dir / "plugin.yaml"
+        plugin_yaml.write_text(yaml.dump({
+            "name": "cli-test-plugin",
+            "version": "1.0.0",
+            "description": "CLI test plugin",
+            "author": "Test Author",
+            "entry_point": "main.py:main",
+            "dependencies": [],
+        }))
+        
+        main_py = plugin_dir / "main.py"
+        main_py.write_text("""
+import click
+
+@click.command()
+def main():
+    click.echo("Hello from CLI test plugin")
+""")
+        
+        return plugin_dir
+    
+    def test_version(self, runner):
+        """Test --version flag."""
         result = runner.invoke(cli, ["--version"])
+        
         assert result.exit_code == 0
-        assert "version" in result.output.lower()
-
-
-class TestCLIDirect:
-    """Direct CLI tests that don't rely on mocking the property."""
+        assert "plugman" in result.output
     
-    @pytest.fixture
-    def runner(self):
-        return CliRunner()
-    
-    def test_list_command_integration(self, runner, temp_dir):
-        """Test list command with actual directories."""
-        from plugman.cli.main import cli
+    def test_help(self, runner):
+        """Test --help flag."""
+        result = runner.invoke(cli, ["--help"])
         
-        # Just verify it doesn't crash
-        result = runner.invoke(cli, ["list"])
-        # Should succeed or fail gracefully
-        assert result.exit_code in [0, 1]
-    
-    def test_info_command_nonexistent(self, runner):
-        """Test info command with non-existent plugin."""
-        from plugman.cli.main import cli
-        
-        result = runner.invoke(cli, ["info", "nonexistent-plugin-xyz123"])
-        assert result.exit_code == 1
-        assert "not found" in result.output.lower()
-
-
-class TestCLIWithIsolation:
-    """Test CLI with isolated plugin manager using environment variables."""
-    
-    @pytest.fixture
-    def runner(self):
-        return CliRunner()
-    
-    def test_cli_with_custom_directories(self, runner, temp_dir):
-        """Test CLI with custom plugin directories."""
-        import os
-        
-        # Create a separate test to verify the CLI can be imported
-        from plugman.cli.main import PlugmanCLI
-        from plugman.core.plugin_manager import PluginManager
-        
-        # Test that the CLI group can be instantiated
-        cli_instance = PlugmanCLI()
-        assert cli_instance is not None
-        
-        # Test property
-        with patch.object(PluginManager, 'load_enabled_plugins') as mock_load:
-            mock_load.return_value = {}
-            pm = cli_instance.plugin_manager
-            assert pm is not None
-            mock_load.assert_called_once()
-
-
-class TestCLIBasicFunctionality:
-    """Basic CLI functionality tests."""
-    
-    @pytest.fixture
-    def runner(self):
-        return CliRunner()
-    
-    def test_check_command(self, runner):
-        """Test the check command."""
-        from plugman.cli.main import cli
-        
-        result = runner.invoke(cli, ["check"])
-        # Should work and report no plugins or some status
-        assert result.exit_code in [0, 1]
-    
-    def test_install_command_help(self, runner):
-        """Test install command help."""
-        from plugman.cli.main import cli
-        
-        result = runner.invoke(cli, ["install", "--help"])
         assert result.exit_code == 0
-        assert "Install a plugin" in result.output
+        assert "Plugman" in result.output
+        assert "install" in result.output
+        assert "uninstall" in result.output
     
-    def test_uninstall_command_help(self, runner):
-        """Test uninstall command help."""
-        from plugman.cli.main import cli
+    def test_install_command(self, runner, temp_dir, sample_plugin):
+        """Test install command."""
+        plugins_dir = temp_dir / "plugins"
         
-        result = runner.invoke(cli, ["uninstall", "--help"])
+        result = runner.invoke(
+            cli,
+            ["--plugins-dir", str(plugins_dir), "install", str(sample_plugin)],
+        )
+        
         assert result.exit_code == 0
-        assert "Uninstall a plugin" in result.output
+        assert "cli-test-plugin" in result.output
+        assert "installed successfully" in result.output
     
-    def test_enable_command_help(self, runner):
-        """Test enable command help."""
-        from plugman.cli.main import cli
+    def test_install_with_enable(self, runner, temp_dir, sample_plugin):
+        """Test install command with --enable flag."""
+        plugins_dir = temp_dir / "plugins"
         
-        result = runner.invoke(cli, ["enable", "--help"])
+        result = runner.invoke(
+            cli,
+            ["--plugins-dir", str(plugins_dir), "install", "-e", str(sample_plugin)],
+        )
+        
         assert result.exit_code == 0
-        assert "Enable a plugin" in result.output
+        assert "enabled" in result.output
     
-    def test_disable_command_help(self, runner):
-        """Test disable command help."""
-        from plugman.cli.main import cli
+    def test_install_nonexistent(self, runner, temp_dir):
+        """Test install command with nonexistent path."""
+        plugins_dir = temp_dir / "plugins"
         
-        result = runner.invoke(cli, ["disable", "--help"])
+        result = runner.invoke(
+            cli,
+            ["--plugins-dir", str(plugins_dir), "install", "/nonexistent/path"],
+        )
+        
+        assert result.exit_code != 0
+    
+    def test_list_command_empty(self, runner, temp_dir):
+        """Test list command with no plugins."""
+        plugins_dir = temp_dir / "plugins"
+        
+        result = runner.invoke(
+            cli,
+            ["--plugins-dir", str(plugins_dir), "list"],
+        )
+        
         assert result.exit_code == 0
-        assert "Disable a plugin" in result.output
-
-
-def test_dynamic_plugin_commands():
-    """Test dynamic command loading from plugins."""
-    from plugman.cli.main import PlugmanCLI
+        assert "No plugins found" in result.output
     
-    class MockPluginManager:
-        def __init__(self):
-            self._commands = {}
+    def test_list_command_with_plugins(self, runner, temp_dir, sample_plugin):
+        """Test list command with installed plugins."""
+        plugins_dir = temp_dir / "plugins"
         
-        def get_plugin_commands(self):
-            return self._commands
+        runner.invoke(
+            cli,
+            ["--plugins-dir", str(plugins_dir), "install", str(sample_plugin)],
+        )
         
-        def load_enabled_plugins(self):
-            return {}
+        result = runner.invoke(
+            cli,
+            ["--plugins-dir", str(plugins_dir), "list"],
+        )
+        
+        assert result.exit_code == 0
+        assert "cli-test-plugin" in result.output
     
-    # Test that commands are properly listed
-    cli_instance = PlugmanCLI()
+    def test_info_command(self, runner, temp_dir, sample_plugin):
+        """Test info command."""
+        plugins_dir = temp_dir / "plugins"
+        
+        runner.invoke(
+            cli,
+            ["--plugins-dir", str(plugins_dir), "install", str(sample_plugin)],
+        )
+        
+        result = runner.invoke(
+            cli,
+            ["--plugins-dir", str(plugins_dir), "info", "cli-test-plugin"],
+        )
+        
+        assert result.exit_code == 0
+        assert "cli-test-plugin" in result.output
+        assert "1.0.0" in result.output
     
-    # Replace the plugin manager
-    original_pm = cli_instance._plugin_manager
-    cli_instance._plugin_manager = MockPluginManager()
+    def test_info_nonexistent(self, runner, temp_dir):
+        """Test info command with nonexistent plugin."""
+        plugins_dir = temp_dir / "plugins"
+        
+        result = runner.invoke(
+            cli,
+            ["--plugins-dir", str(plugins_dir), "info", "nonexistent"],
+        )
+        
+        assert result.exit_code != 0
     
-    # Test with no commands
-    ctx = MagicMock()
-    commands = cli_instance.list_commands(ctx)
-    assert isinstance(commands, list)
+    def test_enable_command(self, runner, temp_dir, sample_plugin):
+        """Test enable command."""
+        plugins_dir = temp_dir / "plugins"
+        
+        runner.invoke(
+            cli,
+            ["--plugins-dir", str(plugins_dir), "install", str(sample_plugin)],
+        )
+        
+        result = runner.invoke(
+            cli,
+            ["--plugins-dir", str(plugins_dir), "enable", "cli-test-plugin"],
+        )
+        
+        assert result.exit_code == 0
+        assert "enabled successfully" in result.output
     
-    # Restore
-    cli_instance._plugin_manager = original_pm
+    def test_disable_command(self, runner, temp_dir, sample_plugin):
+        """Test disable command."""
+        plugins_dir = temp_dir / "plugins"
+        
+        runner.invoke(
+            cli,
+            ["--plugins-dir", str(plugins_dir), "install", "-e", str(sample_plugin)],
+        )
+        
+        result = runner.invoke(
+            cli,
+            ["--plugins-dir", str(plugins_dir), "disable", "cli-test-plugin"],
+        )
+        
+        assert result.exit_code == 0
+        assert "disabled successfully" in result.output
+    
+    def test_uninstall_command(self, runner, temp_dir, sample_plugin):
+        """Test uninstall command."""
+        plugins_dir = temp_dir / "plugins"
+        
+        runner.invoke(
+            cli,
+            ["--plugins-dir", str(plugins_dir), "install", str(sample_plugin)],
+        )
+        
+        result = runner.invoke(
+            cli,
+            ["--plugins-dir", str(plugins_dir), "uninstall", "cli-test-plugin"],
+        )
+        
+        assert result.exit_code == 0
+        assert "uninstalled successfully" in result.output
+    
+    def test_check_command(self, runner, temp_dir, sample_plugin):
+        """Test check command."""
+        plugins_dir = temp_dir / "plugins"
+        
+        runner.invoke(
+            cli,
+            ["--plugins-dir", str(plugins_dir), "install", str(sample_plugin)],
+        )
+        
+        result = runner.invoke(
+            cli,
+            ["--plugins-dir", str(plugins_dir), "check"],
+        )
+        
+        assert result.exit_code == 0
+        assert "cli-test-plugin" in result.output
+    
+    def test_check_specific_plugin(self, runner, temp_dir, sample_plugin):
+        """Test check command for specific plugin."""
+        plugins_dir = temp_dir / "plugins"
+        
+        runner.invoke(
+            cli,
+            ["--plugins-dir", str(plugins_dir), "install", str(sample_plugin)],
+        )
+        
+        result = runner.invoke(
+            cli,
+            ["--plugins-dir", str(plugins_dir), "check", "cli-test-plugin"],
+        )
+        
+        assert result.exit_code == 0
+        assert "cli-test-plugin" in result.output

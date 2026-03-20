@@ -1,25 +1,19 @@
-"""Core module for plugman."""
+"""Core module for plugin management."""
 
-from .plugin import Plugin
-from .plugin_manager import PluginManager
-from .exceptions import (
-    PlugmanError,
-    PluginNotFoundError,
-    PluginAlreadyInstalledError,
-    DependencyResolutionError,
-    PluginLoadError,
-    PluginValidationError,
-    PluginDisabledError,
-)
+from plugman.core.plugin import Plugin, PluginInfo, PluginState
+from plugman.core.manager import PluginManager
+from plugman.core.loader import PluginLoader
+from plugman.core.dependency import DependencyResolver
+from plugman.core.version import VersionChecker, UpdateInfo, PyPIClient
 
 __all__ = [
     "Plugin",
+    "PluginInfo",
+    "PluginState",
     "PluginManager",
-    "PlugmanError",
-    "PluginNotFoundError",
-    "PluginAlreadyInstalledError",
-    "DependencyResolutionError",
-    "PluginLoadError",
-    "PluginValidationError",
-    "PluginDisabledError",
+    "PluginLoader",
+    "DependencyResolver",
+    "VersionChecker",
+    "UpdateInfo",
+    "PyPIClient",
 ]
